@@ -19,19 +19,24 @@ function formatCurrency(value: number) {
   return value.toLocaleString('vi-VN');
 }
 
-function formatDateTime(value?: string) {
+function formatDocumentDate(value?: string) {
   if (!value) return '---';
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return date.toLocaleString('vi-VN', {
+  return date.toLocaleDateString('vi-VN', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
   });
+}
+
+function formatCashierName(name?: string) {
+  if (!name?.trim()) return '---';
+
+  return name.trim().toLocaleLowerCase('vi-VN').replace(/(^|[\s-])(\p{L})/gu, (_match, separator: string, initial: string) =>
+    separator + initial.toLocaleUpperCase('vi-VN'));
 }
 
 function getLineTotal(item: NonNullable<SalesOrder['sales_order_items']>[number]) {
@@ -234,6 +239,16 @@ export function Invoice() {
   const invoiceNo = order?.invoice_no ?? order?.order_no ?? '---';
   const isSalesOrder = !salesReturn && !consolidatedInvoice;
   const documentTitle = salesReturn ? 'PHIẾU TRẢ HÀNG' : consolidatedInvoice ? 'HÓA ĐƠN TỔNG HỢP' : 'PHIẾU GIAO HÀNG';
+  const hasVisibleDiscount = discountAmount > 0 && !shouldHideDiscount;
+  const salesOrderTotals = [
+    ...(hasVisibleDiscount ? [
+      { label: 'Tổng tiền hàng:', value: `${formatCurrency(subtotal)} đ` },
+      { label: 'Chiết khấu / Giảm giá:', value: `- ${formatCurrency(discountAmount)} đ` },
+      ...(shippingFee > 0 ? [{ label: 'Phí giao hàng:', value: `${formatCurrency(shippingFee)} đ` }] : []),
+      ...(taxAmount > 0 ? [{ label: 'Thuế:', value: `${formatCurrency(taxAmount)} đ` }] : []),
+    ] : []),
+    { label: 'TỔNG CỘNG:', value: `${formatCurrency(totalAmount)} đ`, isGrandTotal: true },
+  ];
   const sourceOrderNos = consolidatedInvoice?.consolidated_invoice_orders
     .map((item) => item.source_order_no)
     .filter(Boolean) ?? [];
@@ -270,9 +285,11 @@ export function Invoice() {
     const continuationHeaderHeight = getOuterHeight(measure.querySelector('[data-measure="continuation-header"]'));
     const orderHeaderHeight = getOuterHeight(measure.querySelector('[data-measure="order-header"]'));
     const orderTitleHeight = getOuterHeight(measure.querySelector('[data-measure="order-title"]'));
-    const summaryHeight =
-      getOuterHeight(measure.querySelector('[data-measure="summary"]')) +
-      getOuterHeight(measure.querySelector('[data-measure="signatures"]'));
+    const totalRows = measure.querySelectorAll('[data-measure-total-row]') as NodeListOf<Element>;
+    const totalsHeight = isSalesOrder
+      ? Array.from(totalRows).reduce((sum, row) => sum + getOuterHeight(row), 0)
+      : getOuterHeight(measure.querySelector('[data-measure="summary"]'));
+    const summaryHeight = totalsHeight + getOuterHeight(measure.querySelector('[data-measure="signatures"]'));
     const measuredRows = measure.querySelectorAll('[data-measure-row]') as NodeListOf<Element>;
     const rowHeights = Array.from(measuredRows).map((row) => getOuterHeight(row));
 
@@ -333,7 +350,7 @@ export function Invoice() {
     }
 
     setInvoicePages(nextPages.length ? nextPages : fallbackInvoicePages);
-  }, [fallbackInvoicePages, items, order]);
+  }, [fallbackInvoicePages, isSalesOrder, items, order, shouldHideDiscount]);
 
   const renderedInvoicePages = invoicePages.length ? invoicePages : fallbackInvoicePages;
 
@@ -481,11 +498,11 @@ export function Invoice() {
             <dl>
               <div>
                 <dt>{salesReturn ? 'Mã phiếu trả:' : 'Mã hóa đơn:'}</dt>
-                <dd>#{invoiceNo}</dd>
+                <dd>{invoiceNo}</dd>
               </div>
               <div>
                 <dt>{salesReturn ? 'Ngày trả:' : 'Ngày tạo:'}</dt>
-                <dd>{formatDateTime(order.sold_at)}</dd>
+                <dd>{formatDocumentDate(order.sold_at)}</dd>
               </div>
               {salesReturn ? (
                 <div>
@@ -495,7 +512,7 @@ export function Invoice() {
               ) : (
                 <div>
                   <dt>Thu ngân:</dt>
-                  <dd>{order.cashier?.full_name ?? '---'}</dd>
+                  <dd>{formatCashierName(order.cashier?.full_name)}</dd>
                 </div>
               )}
             </dl>
@@ -506,7 +523,7 @@ export function Invoice() {
               <div className="invoice-continuation-spacer" />
             )}
 
-            {page.items.length || pageIndex === 0 ? (
+            {page.items.length || pageIndex === 0 || (isSalesOrder && page.showSummary) ? (
         <section className="invoice-order-section">
           {pageIndex === 0 && !isSalesOrder ? <h3>{documentTitle}</h3> : null}
           <table className="invoice-items">
@@ -534,13 +551,19 @@ export function Invoice() {
                     <td>{formatCurrency(getLineTotal(item))}</td>
                   </tr>
                 ))
-              ) : (
+              ) : pageIndex === 0 ? (
                 <tr>
                   <td colSpan={6} className="empty-row">
                     {salesReturn ? 'Chưa có sản phẩm trả.' : 'Chưa có sản phẩm trong đơn hàng.'}
                   </td>
                 </tr>
-              )}
+              ) : null}
+              {isSalesOrder && page.showSummary ? salesOrderTotals.map(({ label, value, isGrandTotal }) => (
+                <tr key={label} className={`invoice-total-row ${isGrandTotal ? 'invoice-grand-total-row' : ''}`}>
+                  <td colSpan={5} className="invoice-total-label">{label}</td>
+                  <td className="invoice-total-value">{value}</td>
+                </tr>
+              )) : null}
             </tbody>
           </table>
         </section>
@@ -548,7 +571,7 @@ export function Invoice() {
 
         {page.showSummary ? (
           <>
-        <section className="invoice-summary">
+        {!isSalesOrder ? <section className="invoice-summary">
           <div className="invoice-summary-row">
             <span>{salesReturn ? 'Tổng tiền hàng trả:' : 'Tổng tiền hàng:'}</span>
             <strong>{formatCurrency(subtotal)} đ</strong>
@@ -575,7 +598,7 @@ export function Invoice() {
             <span>{salesReturn ? 'TIỀN HOÀN:' : 'TỔNG CỘNG:'}</span>
             <strong>{formatCurrency(totalAmount)} đ</strong>
           </div>
-        </section>
+        </section> : null}
 
         <section className="invoice-signatures">
           <div>
@@ -648,11 +671,11 @@ export function Invoice() {
                 <dl>
                   <div>
                     <dt>{salesReturn ? 'Mã phiếu trả:' : 'Mã hóa đơn:'}</dt>
-                    <dd>#{invoiceNo}</dd>
+                    <dd>{invoiceNo}</dd>
                   </div>
                   <div>
                     <dt>{salesReturn ? 'Ngày trả:' : 'Ngày tạo:'}</dt>
-                    <dd>{formatDateTime(order.sold_at)}</dd>
+                    <dd>{formatDocumentDate(order.sold_at)}</dd>
                   </div>
                   {salesReturn ? (
                     <div>
@@ -662,7 +685,7 @@ export function Invoice() {
                   ) : (
                     <div>
                       <dt>Thu ngân:</dt>
-                      <dd>{order.cashier?.full_name ?? '---'}</dd>
+                      <dd>{formatCashierName(order.cashier?.full_name)}</dd>
                     </div>
                   )}
                 </dl>
@@ -702,10 +725,16 @@ export function Invoice() {
                   <td>{formatCurrency(getLineTotal(item))}</td>
                 </tr>
               ))}
+              {isSalesOrder ? salesOrderTotals.map(({ label, value, isGrandTotal }) => (
+                <tr key={label} data-measure-total-row className={`invoice-total-row ${isGrandTotal ? 'invoice-grand-total-row' : ''}`}>
+                  <td colSpan={5} className="invoice-total-label">{label}</td>
+                  <td className="invoice-total-value">{value}</td>
+                </tr>
+              )) : null}
             </tbody>
           </table>
 
-          <section className="invoice-summary" data-measure="summary">
+          {!isSalesOrder ? <section className="invoice-summary" data-measure="summary">
             <div className="invoice-summary-row">
               <span>{salesReturn ? 'Tổng tiền hàng trả:' : 'Tổng tiền hàng:'}</span>
               <strong>{formatCurrency(subtotal)} đ</strong>
@@ -732,7 +761,7 @@ export function Invoice() {
               <span>{salesReturn ? 'TIỀN HOÀN:' : 'TỔNG CỘNG:'}</span>
               <strong>{formatCurrency(totalAmount)} đ</strong>
             </div>
-          </section>
+          </section> : null}
 
           <section className="invoice-signatures" data-measure="signatures">
             <div>
@@ -976,8 +1005,29 @@ export function Invoice() {
           text-align: right;
         }
 
-        .invoice-items td:nth-child(6) {
+        .invoice-items .invoice-total-row td {
+          padding: 1.4mm;
+          vertical-align: middle;
+        }
+
+        .invoice-items td.invoice-total-label {
+          width: auto;
+          text-align: right;
           font-weight: 600;
+        }
+
+        .invoice-items td.invoice-total-value {
+          width: 21mm;
+          text-align: right;
+          font-weight: 600;
+          white-space: nowrap;
+        }
+
+        .invoice-items .invoice-grand-total-row td {
+          border-top: 2px solid #111827;
+          border-bottom: 2px solid #111827;
+          color: #020617;
+          font-weight: 700;
         }
 
         .invoice-items td strong,
