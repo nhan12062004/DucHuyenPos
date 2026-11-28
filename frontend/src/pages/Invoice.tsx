@@ -232,7 +232,8 @@ export function Invoice() {
   const taxAmount = Number(order?.tax_amount ?? 0);
   const totalAmount = Number(order?.total_amount ?? 0);
   const invoiceNo = order?.invoice_no ?? order?.order_no ?? '---';
-  const documentTitle = salesReturn ? 'PHIẾU TRẢ HÀNG' : consolidatedInvoice ? 'HÓA ĐƠN TỔNG HỢP' : 'ĐƠN HÀNG';
+  const isSalesOrder = !salesReturn && !consolidatedInvoice;
+  const documentTitle = salesReturn ? 'PHIẾU TRẢ HÀNG' : consolidatedInvoice ? 'HÓA ĐƠN TỔNG HỢP' : 'PHIẾU GIAO HÀNG';
   const sourceOrderNos = consolidatedInvoice?.consolidated_invoice_orders
     .map((item) => item.source_order_no)
     .filter(Boolean) ?? [];
@@ -438,6 +439,8 @@ export function Invoice() {
           </div>
         </header>
 
+        {isSalesOrder ? <h2 className="invoice-document-title">{documentTitle}</h2> : null}
+
         <section className="invoice-meta-grid">
           <div>
             <dl>
@@ -505,7 +508,7 @@ export function Invoice() {
 
             {page.items.length || pageIndex === 0 ? (
         <section className="invoice-order-section">
-          {pageIndex === 0 ? <h3>{documentTitle}</h3> : null}
+          {pageIndex === 0 && !isSalesOrder ? <h3>{documentTitle}</h3> : null}
           <table className="invoice-items">
             <thead>
               <tr>
@@ -603,6 +606,8 @@ export function Invoice() {
               </div>
             </header>
 
+            {isSalesOrder ? <h2 className="invoice-document-title">{documentTitle}</h2> : null}
+
             <section className="invoice-meta-grid">
               <div>
                 <dl>
@@ -668,7 +673,7 @@ export function Invoice() {
           <div className="invoice-continuation-spacer" data-measure="continuation-header" />
 
           <section className="invoice-order-section" data-measure="order-header">
-            <h3 data-measure="order-title">{documentTitle}</h3>
+            {!isSalesOrder ? <h3 data-measure="order-title">{documentTitle}</h3> : null}
             <table className="invoice-items">
               <thead>
                 <tr>
@@ -821,11 +826,24 @@ export function Invoice() {
           font-size: 12px;
         }
 
+        .invoice-document-title {
+          margin: 5mm 0 0;
+          color: #020617;
+          font-size: 15px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          text-align: center;
+        }
+
         .invoice-meta-grid {
           display: grid;
           grid-template-columns: minmax(0, 1fr) 56mm;
           gap: 7mm;
           margin-top: 6mm;
+        }
+
+        .invoice-document-title + .invoice-meta-grid {
+          margin-top: 4mm;
         }
 
         .invoice-meta-grid dl {
