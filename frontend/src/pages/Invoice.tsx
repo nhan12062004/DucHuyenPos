@@ -389,7 +389,7 @@ export function Invoice() {
   }, [handlePrintInvoice, invoicePages.length, isLoading, order, shouldAutoPrint]);
 
   const handleBack = () => {
-    navigate(returnId ? '/returns' : '/orders', {
+    navigate(returnId ? '/returns' : consolidatedInvoiceId ? '/consolidated-invoices' : '/orders', {
       state: returnId
         ? { selectedReturnId: returnId }
         : orderId ? { selectedOrderId: orderId } : undefined,

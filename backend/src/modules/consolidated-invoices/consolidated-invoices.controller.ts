@@ -2,10 +2,16 @@ import { Body, Controller, Get, Headers, Param, Post, Query } from '@nestjs/comm
 import { decodeActorHeader } from '../../common/actor-header.js';
 import { ConsolidatedInvoicesService } from './consolidated-invoices.service.js';
 import { CreateConsolidatedInvoiceDto } from './dto/consolidated-invoice.dto.js';
+import { PaginationDto } from '../../common/dto/pagination.dto.js';
 
 @Controller('consolidated-invoices')
 export class ConsolidatedInvoicesController {
   constructor(private readonly consolidatedInvoicesService: ConsolidatedInvoicesService) {}
+
+  @Get()
+  findAll(@Query() query: PaginationDto) {
+    return this.consolidatedInvoicesService.findAll(query);
+  }
 
   @Get('eligible')
   findEligible(@Query('customer_id') customerId?: string) {

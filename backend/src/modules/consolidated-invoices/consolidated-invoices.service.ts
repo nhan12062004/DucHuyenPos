@@ -4,6 +4,7 @@ import { ActivityActor, ActivityLogsService } from '../../common/activity-logs.s
 import { CODE_PREFIXES, generateNextCode } from '../../common/code-generator.js';
 import { SUPABASE_CLIENT } from '../supabase/supabase.constants.js';
 import { CreateConsolidatedInvoiceDto } from './dto/consolidated-invoice.dto.js';
+import { PaginatedResult, PaginationDto } from '../../common/dto/pagination.dto.js';
 
 const ORDER_SELECT = `
   id, branch_id, customer_id, order_no, sold_at, status,
@@ -35,6 +36,44 @@ export class ConsolidatedInvoicesService {
     @Inject(SUPABASE_CLIENT) private readonly supabase: SupabaseClient,
     private readonly activityLogsService: ActivityLogsService,
   ) {}
+
+  async findAll({ page = 1, limit = 20, search }: PaginationDto): Promise<PaginatedResult<any>> {
+    let query = this.supabase
+      .from('consolidated_invoices')
+      .select(`
+        id, invoice_no, status, issued_at, total_amount,
+        customers(id, full_name, phone),
+        branches(id, name),
+        consolidated_invoice_orders(id, source_order_no)
+      `, { count: 'exact' })
+      .order('issued_at', { ascending: false })
+      .range((page - 1) * limit, page * limit - 1);
+
+    const safeSearch = search?.trim().replace(/[%,()]/g, '');
+    if (safeSearch) {
+      const { data: matchingOrders, error: matchingOrdersError } = await this.supabase
+        .from('consolidated_invoice_orders')
+        .select('consolidated_invoice_id')
+        .ilike('source_order_no', `%${safeSearch}%`);
+      if (matchingOrdersError) throw new Error(matchingOrdersError.message);
+
+      const invoiceIds = [...new Set((matchingOrders ?? []).map((order) => order.consolidated_invoice_id))];
+      query = invoiceIds.length
+        ? query.or(`invoice_no.ilike.%${safeSearch}%,id.in.(${invoiceIds.join(',')})`)
+        : query.ilike('invoice_no', `%${safeSearch}%`);
+    }
+
+    const { data, error, count } = await query;
+    if (error) throw new Error(error.message);
+
+    return {
+      data: data ?? [],
+      total: count ?? 0,
+      page,
+      limit,
+      totalPages: Math.ceil((count ?? 0) / limit),
+    };
+  }
 
   async findEligible(customerId?: string) {
     if (!customerId) throw new BadRequestException('Thiếu mã khách hàng');

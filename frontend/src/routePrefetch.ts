@@ -19,6 +19,9 @@ const routeRequests: Record<string, PrefetchRequest[]> = {
     { path: '/sales-orders', params: { page: 1, limit: 20, include_items: false } },
     { path: '/sales-orders/processing-summary', params: { days: 90 } },
   ],
+  '/consolidated-invoices': [
+    { path: '/consolidated-invoices', params: { page: 1, limit: 20 } },
+  ],
   '/e-invoices': [
     { path: '/sales-orders', params: { page: 1, limit: 200 } },
     { path: '/invoices', params: { page: 1, limit: 200 } },

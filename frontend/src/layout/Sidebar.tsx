@@ -84,6 +84,7 @@ const MENU_ITEMS = [
     children: [
       { name: 'Tạo đơn và giao hàng', path: '/pos' },
       { name: 'Danh sách đơn hàng', path: '/orders' },
+      { name: 'Đơn gộp', path: '/consolidated-invoices' },
       { name: 'Hóa đơn điện tử', path: '/e-invoices' },
       { name: 'Khách trả hàng', path: '/returns' }
     ]

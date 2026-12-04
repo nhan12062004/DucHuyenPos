@@ -50,7 +50,22 @@ export interface CreateConsolidatedInvoicePayload {
   note?: string;
 }
 
+export type ConsolidatedInvoiceSummary = Pick<ConsolidatedInvoice, 'id' | 'invoice_no' | 'status' | 'issued_at' | 'total_amount' | 'customers' | 'branches'> & {
+  consolidated_invoice_orders: Pick<ConsolidatedInvoiceSourceOrder, 'id' | 'source_order_no'>[];
+};
+
+export interface ConsolidatedInvoiceList {
+  data: ConsolidatedInvoiceSummary[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export const consolidatedInvoicesService = {
+  getAll: (params: { page?: number; limit?: number; search?: string } = {}) =>
+    api.get<ConsolidatedInvoiceList>('/consolidated-invoices', params),
+
   getEligible: (customerId: string) =>
     api.get<SalesOrder[]>('/consolidated-invoices/eligible', { customer_id: customerId }),
 

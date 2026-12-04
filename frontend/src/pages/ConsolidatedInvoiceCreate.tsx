@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CheckSquare, FilePlus2, Loader2, Package, Square } from 'lucide-react';
+import { ArrowLeft, CheckSquare, FilePlus2, Loader2, Package, Receipt, Square } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ToastBridge } from '../components/Toast';
 import { PageLoader } from '../components/PageLoader';
@@ -142,6 +142,9 @@ export function ConsolidatedInvoiceCreate() {
           </button>
           <h1 className="text-2xl font-semibold text-[#182537]">Tạo hóa đơn tổng hợp</h1>
           <p className="mt-1 text-sm text-slate-500">Chọn các đơn đã hoàn thành chưa gộp của cùng khách; mỗi lần tạo sẽ có mã hóa đơn riêng và vẫn lưu các đơn gốc liên quan.</p>
+          <button type="button" onClick={() => navigate('/consolidated-invoices')} className="mt-3 flex items-center gap-2 text-sm font-medium text-[#0088FF] hover:underline">
+            <Receipt size={16} /> Xem các đơn gộp đã tạo
+          </button>
         </div>
         <button
           type="button"
@@ -162,7 +165,7 @@ export function ConsolidatedInvoiceCreate() {
 
       {!orders.length ? (
         <div className="border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-500">
-          Khách hàng này không có ít nhất hai đơn hoàn thành chưa được gộp.
+          Không có đơn hoàn thành nào chưa được gộp. Các đơn đã gộp vẫn có thể xem và in lại trong danh sách đơn gộp.
         </div>
       ) : (
         <div className="overflow-hidden border border-slate-200 bg-white">

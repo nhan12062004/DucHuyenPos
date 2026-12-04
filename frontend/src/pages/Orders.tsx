@@ -36,6 +36,8 @@ import { ToastBridge } from '../components/Toast';
 import { getDeliveryLabel, getDeliveryStatusFromTab, parseLegacyDeliveryTab } from '../utils/delivery';
 import { exportRowsToXlsx, exportSalesOrderInvoiceToXlsx } from '../utils/excel';
 import { STORE_INFO } from '../utils/storeInfo';
+import { consolidatedInvoicesService } from '../services/consolidatedInvoicesService';
+import { ApiError } from '../services/apiClient';
 
 type OrderTab = 'all' | 'trading';
 type DatePreset = 'today' | 'this_month';
@@ -521,6 +523,8 @@ export function Orders() {
   const [isListLoading, setIsListLoading] = useState(true);
   const [hasLoadedList, setHasLoadedList] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [linkedConsolidatedInvoice, setLinkedConsolidatedInvoice] = useState<{ orderId: string; invoiceId: string } | null>(null);
+  const [isCheckingConsolidatedInvoice, setIsCheckingConsolidatedInvoice] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
   const [isExportingOrderExcel, setIsExportingOrderExcel] = useState(false);
@@ -735,6 +739,30 @@ export function Orders() {
   }, [selectedOrderId]);
 
   useEffect(() => {
+    let active = true;
+    setLinkedConsolidatedInvoice(null);
+    if (!selectedOrderId) {
+      setIsCheckingConsolidatedInvoice(false);
+      return;
+    }
+
+    setIsCheckingConsolidatedInvoice(true);
+    consolidatedInvoicesService.getByOrder(selectedOrderId)
+      .then((invoice) => {
+        if (active) setLinkedConsolidatedInvoice({ orderId: selectedOrderId, invoiceId: invoice.id });
+      })
+      .catch((error: unknown) => {
+        if (!active || (error instanceof ApiError && error.status === 404)) return;
+        setDetailError(error instanceof Error ? error.message : 'Không kiểm tra được đơn gộp của đơn hàng này.');
+      })
+      .finally(() => {
+        if (active) setIsCheckingConsolidatedInvoice(false);
+      });
+
+    return () => { active = false; };
+  }, [selectedOrderId]);
+
+  useEffect(() => {
     if (!showProcessingWindowMenu) {
       return;
     }
@@ -787,6 +815,9 @@ export function Orders() {
     (selectedOrderDetail?.id === selectedOrderId ? selectedOrderDetail : null) ??
     orders.find((order) => order.id === selectedOrderId) ??
     null;
+  const linkedConsolidatedInvoiceId = linkedConsolidatedInvoice?.orderId === selectedOrderId
+    ? linkedConsolidatedInvoice.invoiceId
+    : null;
 
   const pendingOrders = processingSummary.pending;
   const unpaidOrders = processingSummary.unpaid;
@@ -866,6 +897,10 @@ export function Orders() {
   };
 
   const handleCreateConsolidatedInvoice = () => {
+    if (linkedConsolidatedInvoiceId) {
+      navigate(`/invoice?consolidatedInvoiceId=${encodeURIComponent(linkedConsolidatedInvoiceId)}`);
+      return;
+    }
     if (!selectedOrder?.customer_id) {
       setInfoMessage('Đơn hàng chưa có khách hàng nên không thể tạo hóa đơn tổng hợp.');
       return;
@@ -1323,10 +1358,10 @@ export function Orders() {
                 <button
                   type="button"
                   onClick={handleCreateConsolidatedInvoice}
-                  disabled={selectedOrder.status === 'cancelled' || !selectedOrder.customer_id}
+                  disabled={isCheckingConsolidatedInvoice || (!linkedConsolidatedInvoiceId && (selectedOrder.status === 'cancelled' || !selectedOrder.customer_id))}
                   className="flex items-center gap-2 rounded border border-[#0088FF] bg-white px-3 py-1.5 text-[13px] font-medium text-[#0088FF] shadow-sm transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
                 >
-                  <Receipt size={14} /> Gộp hóa đơn
+                  <Receipt size={14} /> {isCheckingConsolidatedInvoice ? 'Đang kiểm tra...' : linkedConsolidatedInvoiceId ? 'Xem đơn gộp' : 'Gộp hóa đơn'}
                 </button>
                 <div ref={printMenuRef} className="relative flex">
                   <button
@@ -1930,6 +1965,13 @@ export function Orders() {
             className="list-action-button"
           >
             {isImporting ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />} Nhập file
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/consolidated-invoices')}
+            className="list-action-button"
+          >
+            <Receipt size={16} /> Xem đơn gộp
           </button>
         </div>
         <div className="flex items-center gap-3">
