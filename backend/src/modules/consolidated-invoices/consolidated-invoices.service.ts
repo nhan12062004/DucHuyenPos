@@ -41,7 +41,7 @@ export class ConsolidatedInvoicesService {
     let query = this.supabase
       .from('consolidated_invoices')
       .select(`
-        id, invoice_no, status, issued_at, total_amount,
+        id, invoice_no, previous_invoice_no, status, issued_at, total_amount,
         customers(id, full_name, phone),
         branches(id, name),
         consolidated_invoice_orders(id, source_order_no)
@@ -58,9 +58,10 @@ export class ConsolidatedInvoicesService {
       if (matchingOrdersError) throw new Error(matchingOrdersError.message);
 
       const invoiceIds = [...new Set((matchingOrders ?? []).map((order) => order.consolidated_invoice_id))];
+      const codeFilters = `invoice_no.ilike.%${safeSearch}%,previous_invoice_no.ilike.%${safeSearch}%`;
       query = invoiceIds.length
-        ? query.or(`invoice_no.ilike.%${safeSearch}%,id.in.(${invoiceIds.join(',')})`)
-        : query.ilike('invoice_no', `%${safeSearch}%`);
+        ? query.or(`${codeFilters},id.in.(${invoiceIds.join(',')})`)
+        : query.or(codeFilters);
     }
 
     const { data, error, count } = await query;

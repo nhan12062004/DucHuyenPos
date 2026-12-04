@@ -29,6 +29,7 @@ export interface ConsolidatedInvoice {
   branch_id: string;
   customer_id: string;
   invoice_no: string;
+  previous_invoice_no?: string | null;
   status: 'draft' | 'issued' | 'printed' | 'cancelled';
   issued_at: string;
   subtotal: number;

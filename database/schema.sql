@@ -359,6 +359,7 @@ create table if not exists public.consolidated_invoices (
   branch_id uuid not null references public.branches(id) on delete restrict,
   customer_id uuid not null references public.customers(id) on delete restrict,
   invoice_no text not null unique,
+  previous_invoice_no text,
   status text not null default 'issued' check (status in ('draft', 'issued', 'printed', 'cancelled')),
   issued_at timestamptz not null default now(),
   subtotal numeric(14,2) not null default 0,
@@ -423,6 +424,7 @@ create index if not exists idx_sales_order_items_order_id on public.sales_order_
 create index if not exists idx_sales_order_items_order_sort on public.sales_order_items(sales_order_id, sort_order);
 create index if not exists idx_consolidated_invoices_customer_id on public.consolidated_invoices(customer_id);
 create index if not exists idx_consolidated_invoices_issued_at on public.consolidated_invoices(issued_at desc);
+create unique index if not exists idx_consolidated_invoices_previous_invoice_no on public.consolidated_invoices(previous_invoice_no) where previous_invoice_no is not null;
 create index if not exists idx_consolidated_invoice_items_invoice_id on public.consolidated_invoice_items(consolidated_invoice_id, sort_order);
 create index if not exists idx_consolidated_invoice_orders_invoice_id on public.consolidated_invoice_orders(consolidated_invoice_id);
 create index if not exists idx_sales_payments_order_id on public.sales_payments(sales_order_id);
