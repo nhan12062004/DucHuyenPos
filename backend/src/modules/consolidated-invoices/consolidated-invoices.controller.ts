@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Headers, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Post, Put, Query } from '@nestjs/common';
 import { decodeActorHeader } from '../../common/actor-header.js';
 import { ConsolidatedInvoicesService } from './consolidated-invoices.service.js';
-import { CreateConsolidatedInvoiceDto } from './dto/consolidated-invoice.dto.js';
+import { CreateConsolidatedInvoiceDto, UpdateConsolidatedInvoiceDto } from './dto/consolidated-invoice.dto.js';
 import { PaginationDto } from '../../common/dto/pagination.dto.js';
 
 @Controller('consolidated-invoices')
@@ -35,5 +35,15 @@ export class ConsolidatedInvoicesController {
     @Headers('x-actor-name') actorName?: string,
   ) {
     return this.consolidatedInvoicesService.create(dto, { actorId, actorName: decodeActorHeader(actorName) });
+  }
+
+  @Put(':id')
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateConsolidatedInvoiceDto,
+    @Headers('x-actor-id') actorId?: string,
+    @Headers('x-actor-name') actorName?: string,
+  ) {
+    return this.consolidatedInvoicesService.update(id, dto, { actorId, actorName: decodeActorHeader(actorName) });
   }
 }

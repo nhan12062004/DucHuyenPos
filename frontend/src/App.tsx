@@ -18,6 +18,7 @@ const Invoice = React.lazy(() => pageModules.invoice().then((module) => ({ defau
 const EInvoices = React.lazy(() => pageModules.eInvoices().then((module) => ({ default: module.EInvoices })));
 const ConsolidatedInvoiceCreate = React.lazy(() => pageModules.consolidatedInvoiceCreate().then((module) => ({ default: module.ConsolidatedInvoiceCreate })));
 const ConsolidatedInvoices = React.lazy(() => pageModules.consolidatedInvoices().then((module) => ({ default: module.ConsolidatedInvoices })));
+const ConsolidatedInvoiceEdit = React.lazy(() => pageModules.consolidatedInvoiceEdit().then((module) => ({ default: module.ConsolidatedInvoiceEdit })));
 const Shipping = React.lazy(() => pageModules.shipping().then((module) => ({ default: module.Shipping })));
 const Returns = React.lazy(() => pageModules.returns().then((module) => ({ default: module.Returns })));
 const PurchaseOrders = React.lazy(() => pageModules.purchaseOrders().then((module) => ({ default: module.PurchaseOrders })));
@@ -125,6 +126,7 @@ function AppRoutes() {
           <Route path="e-invoices" element={<EInvoices />} />
           <Route path="consolidated-invoices/new" element={<ConsolidatedInvoiceCreate />} />
           <Route path="consolidated-invoices" element={<ConsolidatedInvoices />} />
+          <Route path="consolidated-invoices/:id/edit" element={<ConsolidatedInvoiceEdit />} />
           <Route path="shipping" element={<Shipping />} />
           <Route path="products" element={<Products />} />
           <Route path="products/create" element={<ProductCreate />} />

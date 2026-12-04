@@ -26,6 +26,7 @@ export const pageModules = {
   eInvoices: preloadable(() => import('./pages/EInvoices')),
   consolidatedInvoiceCreate: preloadable(() => import('./pages/ConsolidatedInvoiceCreate')),
   consolidatedInvoices: preloadable(() => import('./pages/ConsolidatedInvoices')),
+  consolidatedInvoiceEdit: preloadable(() => import('./pages/ConsolidatedInvoiceEdit')),
   shipping: preloadable(() => import('./pages/Shipping')),
   returns: preloadable(() => import('./pages/Returns')),
   purchaseOrders: preloadable(() => import('./pages/PurchaseOrders')),

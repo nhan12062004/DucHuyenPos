@@ -39,6 +39,7 @@ export interface ConsolidatedInvoice {
   paid_amount: number;
   note?: string | null;
   created_at: string;
+  updated_at: string;
   customers?: { id: string; full_name: string; phone?: string; address?: string } | null;
   branches?: { id: string; name: string } | null;
   consolidated_invoice_items: ConsolidatedInvoiceItem[];
@@ -48,6 +49,10 @@ export interface ConsolidatedInvoice {
 export interface CreateConsolidatedInvoicePayload {
   sales_order_ids: string[];
   note?: string;
+}
+
+export interface UpdateConsolidatedInvoicePayload extends CreateConsolidatedInvoicePayload {
+  expected_updated_at: string;
 }
 
 export type ConsolidatedInvoiceSummary = Pick<ConsolidatedInvoice, 'id' | 'invoice_no' | 'status' | 'issued_at' | 'total_amount' | 'customers' | 'branches'> & {
@@ -77,6 +82,9 @@ export const consolidatedInvoicesService = {
 
   create: (dto: CreateConsolidatedInvoicePayload) =>
     api.post<ConsolidatedInvoice>('/consolidated-invoices', dto),
+
+  update: (id: string, dto: UpdateConsolidatedInvoicePayload) =>
+    api.put<ConsolidatedInvoice>(`/consolidated-invoices/${id}`, dto),
 };
 
 export type PrintableConsolidatedInvoiceItem = ConsolidatedInvoiceItem & Pick<SalesOrderItem, 'sales_order_id'>;

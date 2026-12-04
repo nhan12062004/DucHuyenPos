@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, Printer, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Pencil, Printer, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageLoader } from '../components/PageLoader';
 import { ApiError } from '../services/apiClient';
@@ -118,6 +118,9 @@ export function ConsolidatedInvoices() {
                     <div className="flex justify-end gap-2">
                       <button type="button" onClick={() => openInvoice(invoice.id)} className="flex items-center gap-1 border border-[#0088FF] px-2.5 py-1.5 font-medium text-[#0088FF] hover:bg-blue-50">
                         <Eye size={15} /> Xem
+                      </button>
+                      <button type="button" onClick={() => navigate(`/consolidated-invoices/${encodeURIComponent(invoice.id)}/edit`)} disabled={invoice.status === 'cancelled'} className="flex items-center gap-1 border border-slate-300 px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                        <Pencil size={15} /> Sửa
                       </button>
                       <button type="button" onClick={() => openInvoice(invoice.id, true)} className="flex items-center gap-1 bg-[#0088FF] px-2.5 py-1.5 font-medium text-white hover:bg-blue-700">
                         <Printer size={15} /> In lại

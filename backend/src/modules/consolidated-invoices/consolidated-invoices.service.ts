@@ -3,7 +3,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { ActivityActor, ActivityLogsService } from '../../common/activity-logs.service.js';
 import { CODE_PREFIXES, generateNextCode } from '../../common/code-generator.js';
 import { SUPABASE_CLIENT } from '../supabase/supabase.constants.js';
-import { CreateConsolidatedInvoiceDto } from './dto/consolidated-invoice.dto.js';
+import { CreateConsolidatedInvoiceDto, UpdateConsolidatedInvoiceDto } from './dto/consolidated-invoice.dto.js';
 import { PaginatedResult, PaginationDto } from '../../common/dto/pagination.dto.js';
 
 const ORDER_SELECT = `
@@ -259,6 +259,53 @@ export class ConsolidatedInvoicesService {
     });
 
     return createdInvoice;
+  }
+
+  async update(id: string, dto: UpdateConsolidatedInvoiceDto, actor?: ActivityActor) {
+    const before = await this.findOne(id);
+    const orderIds = [...new Set(dto.sales_order_ids)];
+    if (orderIds.length < 2) {
+      throw new BadRequestException('Cần chọn ít nhất 2 đơn hàng khác nhau');
+    }
+
+    const { error } = await this.supabase.rpc('update_consolidated_invoice_orders', {
+      p_invoice_id: id,
+      p_order_ids: orderIds,
+      p_note: dto.note ?? null,
+      p_expected_updated_at: dto.expected_updated_at,
+    });
+    if (error) {
+      if (error.code === 'P0002') throw new NotFoundException(error.message);
+      if (error.code === 'P0001' || error.code === '23505') {
+        throw new ConflictException(error.code === '23505'
+          ? 'Một đơn hàng đã nằm trong đơn gộp khác. Vui lòng tải lại danh sách.'
+          : error.message);
+      }
+      throw new Error(error.message);
+    }
+
+    const updated = await this.findOne(id);
+    const previousIds = new Set<string>(before.consolidated_invoice_orders
+      .map((order: any) => order.sales_order_id)
+      .filter((orderId: unknown): orderId is string => typeof orderId === 'string'));
+    const nextIds = new Set(orderIds);
+    await this.activityLogsService.logActivity({
+      actor,
+      action: 'update',
+      entityType: 'consolidated_invoice',
+      entityId: id,
+      description: `${this.activityLogsService.getActorName(actor)} đã sửa đơn gộp ${updated.invoice_no}`,
+      metadata: {
+        invoice_no: updated.invoice_no,
+        previous_total_amount: before.total_amount,
+        new_total_amount: updated.total_amount,
+        previous_source_order_nos: before.consolidated_invoice_orders.map((order: any) => order.source_order_no),
+        added_order_ids: orderIds.filter((orderId) => !previousIds.has(orderId)),
+        removed_order_ids: [...previousIds].filter((orderId) => !nextIds.has(orderId)),
+        source_order_nos: updated.consolidated_invoice_orders.map((order: any) => order.source_order_no),
+      },
+    });
+    return updated;
   }
 
   private groupItems(orders: any[]) {

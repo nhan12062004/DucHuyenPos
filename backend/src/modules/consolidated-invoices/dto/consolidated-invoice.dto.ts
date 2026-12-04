@@ -1,4 +1,4 @@
-import { ArrayMinSize, IsArray, IsOptional, IsString, IsUUID } from 'class-validator';
+import { ArrayMinSize, IsArray, IsDateString, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class CreateConsolidatedInvoiceDto {
   @IsArray()
@@ -9,4 +9,9 @@ export class CreateConsolidatedInvoiceDto {
   @IsOptional()
   @IsString()
   note?: string;
+}
+
+export class UpdateConsolidatedInvoiceDto extends CreateConsolidatedInvoiceDto {
+  @IsDateString()
+  expected_updated_at!: string;
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, Pencil, Printer } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PageLoader } from '../components/PageLoader';
 import { salesOrdersService, type SalesOrder } from '../services/salesOrdersService';
@@ -428,6 +428,15 @@ export function Invoice() {
           <ArrowLeft size={16} />
           Quay lại
         </button>
+        {consolidatedInvoice && consolidatedInvoice.status !== 'cancelled' ? (
+          <button
+            type="button"
+            onClick={() => navigate(`/consolidated-invoices/${encodeURIComponent(consolidatedInvoice.id)}/edit`)}
+            className="flex h-10 items-center gap-2 border border-[#0088FF] bg-white px-4 text-sm font-medium text-[#0088FF] shadow-sm hover:bg-blue-50"
+          >
+            <Pencil size={16} /> Sửa đơn gộp
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={handlePrintInvoice}
