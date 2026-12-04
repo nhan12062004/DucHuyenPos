@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, Pencil, Printer, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { PageLoader } from '../components/PageLoader';
+import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../services/apiClient';
-import { consolidatedInvoicesService, type ConsolidatedInvoiceSummary } from '../services/consolidatedInvoicesService';
+import { consolidatedInvoicesService, type ConsolidatedInvoiceList, type ConsolidatedInvoiceSummary } from '../services/consolidatedInvoicesService';
+
+let listCache: { userId: string; page: number; search: string; result: ConsolidatedInvoiceList } | null = null;
 
 function formatCurrency(value: number) {
   return Number(value ?? 0).toLocaleString('vi-VN');
@@ -16,14 +18,19 @@ function formatDateTime(value: string) {
 
 export function ConsolidatedInvoices() {
   const navigate = useNavigate();
-  const [invoices, setInvoices] = useState<ConsolidatedInvoiceSummary[]>([]);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+  const initialCache = listCache?.userId === user?.id ? listCache : null;
+  const [invoices, setInvoices] = useState<ConsolidatedInvoiceSummary[]>(() => initialCache?.result.data ?? []);
+  const [search, setSearch] = useState(() => initialCache?.search ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => initialCache?.search ?? '');
+  const [page, setPage] = useState(() => initialCache?.page ?? 1);
+  const [total, setTotal] = useState(() => initialCache?.result.total ?? 0);
+  const [totalPages, setTotalPages] = useState(() => initialCache?.result.totalPages ?? 0);
+  const [isLoading, setIsLoading] = useState(() => !initialCache);
+  const [dataUserId, setDataUserId] = useState(user?.id);
   const [error, setError] = useState<string | null>(null);
+  const visibleInvoices = dataUserId === user?.id ? invoices : [];
+  const visibleTotalPages = dataUserId === user?.id ? totalPages : 0;
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -32,21 +39,37 @@ export function ConsolidatedInvoices() {
 
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
+    const cachedPage = listCache?.userId === user?.id && listCache.page === page && listCache.search === debouncedSearch ? listCache : null;
+    if (cachedPage) {
+      setDataUserId(user?.id);
+      setInvoices(cachedPage.result.data);
+      setTotal(cachedPage.result.total);
+      setTotalPages(cachedPage.result.totalPages);
+      setIsLoading(false);
+    } else {
+      setDataUserId(user?.id);
+      setIsLoading(true);
+      setInvoices([]);
+      setTotal(0);
+      setTotalPages(0);
+    }
     setError(null);
 
     consolidatedInvoicesService.getAll({ page, limit: 20, search: debouncedSearch || undefined })
       .then((result) => {
         if (!active) return;
+        listCache = { userId: user?.id ?? '', page, search: debouncedSearch, result };
         setInvoices(result.data);
         setTotal(result.total);
         setTotalPages(result.totalPages);
       })
       .catch((nextError: any) => {
         if (!active) return;
-        setInvoices([]);
-        setTotal(0);
-        setTotalPages(0);
+        if (!cachedPage) {
+          setInvoices([]);
+          setTotal(0);
+          setTotalPages(0);
+        }
         setError(nextError instanceof ApiError && nextError.status === 404
           ? 'Máy chủ chưa được cập nhật chức năng danh sách đơn gộp. Vui lòng cập nhật bản backend mới.'
           : nextError?.message ?? 'Không tải được danh sách đơn gộp.');
@@ -56,7 +79,7 @@ export function ConsolidatedInvoices() {
       });
 
     return () => { active = false; };
-  }, [page, debouncedSearch]);
+  }, [page, debouncedSearch, user?.id]);
 
   const openInvoice = (id: string, autoPrint = false) => {
     navigate(`/invoice?consolidatedInvoiceId=${encodeURIComponent(id)}${autoPrint ? '&autoPrint=1' : ''}`);
@@ -80,18 +103,18 @@ export function ConsolidatedInvoices() {
             className="w-full bg-transparent text-sm outline-none"
           />
         </label>
-        {!error && !isLoading ? <span className="text-sm text-slate-500">{total} đơn gộp</span> : null}
+        {!error && dataUserId === user?.id && (!isLoading || visibleInvoices.length > 0) ? <span className="text-sm text-slate-500">{total} đơn gộp</span> : null}
       </div>
 
       {error ? <div className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
 
-      {isLoading ? (
-        <PageLoader text="Đang tải đơn gộp..." />
-      ) : !error && !invoices.length ? (
+      {isLoading && !visibleInvoices.length ? (
+        <div className="border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">Đang tải danh sách đơn gộp...</div>
+      ) : !visibleInvoices.length && !error ? (
         <div className="border border-slate-200 bg-white px-5 py-12 text-center text-sm text-slate-500">
           {debouncedSearch ? 'Không tìm thấy đơn gộp theo mã này.' : 'Chưa có đơn gộp nào.'}
         </div>
-      ) : !error ? (
+      ) : visibleInvoices.length ? (
         <div className="overflow-x-auto border border-slate-200 bg-white">
           <table className="w-full min-w-[780px] text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -105,7 +128,7 @@ export function ConsolidatedInvoices() {
               </tr>
             </thead>
             <tbody>
-              {invoices.map((invoice) => (
+              {visibleInvoices.map((invoice) => (
                 <tr key={invoice.id} className="border-b border-slate-100 last:border-b-0">
                   <td className="px-4 py-3 font-semibold text-[#182537]">{invoice.invoice_no}</td>
                   <td className="px-4 py-3 text-slate-600">{formatDateTime(invoice.issued_at)}</td>
@@ -134,7 +157,7 @@ export function ConsolidatedInvoices() {
         </div>
       ) : null}
 
-      {totalPages > 1 ? (
+      {visibleTotalPages > 1 ? (
         <div className="flex items-center justify-end gap-3 text-sm text-slate-600">
           <span>Trang {page}/{totalPages}</span>
           <button type="button" aria-label="Trang trước" disabled={page <= 1 || isLoading} onClick={() => setPage((current) => current - 1)} className="border border-slate-300 bg-white p-2 disabled:opacity-40"><ChevronLeft size={16} /></button>

@@ -25,7 +25,6 @@ export const pageModules = {
   invoice: preloadable(() => import('./pages/Invoice')),
   eInvoices: preloadable(() => import('./pages/EInvoices')),
   consolidatedInvoiceCreate: preloadable(() => import('./pages/ConsolidatedInvoiceCreate')),
-  consolidatedInvoices: preloadable(() => import('./pages/ConsolidatedInvoices')),
   consolidatedInvoiceEdit: preloadable(() => import('./pages/ConsolidatedInvoiceEdit')),
   shipping: preloadable(() => import('./pages/Shipping')),
   returns: preloadable(() => import('./pages/Returns')),
@@ -39,7 +38,6 @@ export const pageModules = {
 const menuModules: Record<string, () => Promise<unknown>> = {
   '/pos': pageModules.pos,
   '/orders': pageModules.orders,
-  '/consolidated-invoices': pageModules.consolidatedInvoices,
   '/e-invoices': pageModules.eInvoices,
   '/returns': pageModules.returns,
   '/shipping': pageModules.shipping,

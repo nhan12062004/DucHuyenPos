@@ -106,6 +106,8 @@ export function ConsolidatedInvoiceEdit() {
     else navigate('/consolidated-invoices');
   };
 
+  const backToList = () => navigate('/consolidated-invoices');
+
   const handleSave = async () => {
     if (!id || !invoice || isSaving) return;
     if (selectedIds.length < 2) {
@@ -143,15 +145,22 @@ export function ConsolidatedInvoiceEdit() {
 
   if (isLoading) return <PageLoader text="Đang tải đơn gộp..." fullScreen />;
   if (!invoice) {
-    return <div className="border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">{error ?? 'Không tìm thấy đơn gộp.'}</div>;
+    return (
+      <div className="flex flex-col gap-4">
+        <button type="button" onClick={backToList} className="flex items-center gap-2 self-start text-sm font-medium text-slate-600 hover:text-[#0088FF]">
+          <ArrowLeft size={16} /> Quay lại danh sách đơn gộp
+        </button>
+        <div className="border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">{error ?? 'Không tìm thấy đơn gộp.'}</div>
+      </div>
+    );
   }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <button type="button" onClick={openInvoice} className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-[#0088FF]">
-            <ArrowLeft size={16} /> Quay lại đơn gộp
+          <button type="button" onClick={backToList} className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-[#0088FF]">
+            <ArrowLeft size={16} /> Quay lại danh sách đơn gộp
           </button>
           <h1 className="text-2xl font-semibold text-[#182537]">Sửa đơn gộp {invoice.invoice_no}</h1>
           <p className="mt-1 text-sm text-slate-500">Chọn hoặc bỏ đơn lẻ. Mã đơn gộp giữ nguyên; hàng hóa và tổng tiền sẽ được tính lại khi lưu.</p>

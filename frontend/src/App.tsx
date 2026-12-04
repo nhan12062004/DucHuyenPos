@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from './layout/Layout';
 import { Dashboard } from './pages/Dashboard';
+import { ConsolidatedInvoices } from './pages/ConsolidatedInvoices';
 import { pageModules } from './routeModules';
 
 const POS = React.lazy(() => pageModules.pos().then((module) => ({ default: module.POS })));
@@ -17,7 +18,6 @@ const Debts = React.lazy(() => pageModules.debts().then((module) => ({ default: 
 const Invoice = React.lazy(() => pageModules.invoice().then((module) => ({ default: module.Invoice })));
 const EInvoices = React.lazy(() => pageModules.eInvoices().then((module) => ({ default: module.EInvoices })));
 const ConsolidatedInvoiceCreate = React.lazy(() => pageModules.consolidatedInvoiceCreate().then((module) => ({ default: module.ConsolidatedInvoiceCreate })));
-const ConsolidatedInvoices = React.lazy(() => pageModules.consolidatedInvoices().then((module) => ({ default: module.ConsolidatedInvoices })));
 const ConsolidatedInvoiceEdit = React.lazy(() => pageModules.consolidatedInvoiceEdit().then((module) => ({ default: module.ConsolidatedInvoiceEdit })));
 const Shipping = React.lazy(() => pageModules.shipping().then((module) => ({ default: module.Shipping })));
 const Returns = React.lazy(() => pageModules.returns().then((module) => ({ default: module.Returns })));
